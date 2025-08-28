@@ -1,0 +1,1141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Debate Club Governance Simulator 2.5</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+        }
+        .container {
+            max-width: 1000px;
+            margin: auto;
+        }
+        input, select, textarea {
+            padding: 0.75rem;
+            border: 1px solid #d1d5db;
+            border-radius: 0.5rem;
+            width: 100%;
+            background-color: #f9fafb;
+            transition: all 0.2s ease-in-out;
+        }
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.25);
+        }
+        .scrollable-output {
+            max-height: 500px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            font-size: 0.875rem;
+        }
+        .result-box {
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        .modal-content {
+            background-color: #fff;
+            padding: 2rem;
+            border-radius: 0.75rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            max-width: 600px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 p-8">
+    <div class="container bg-white shadow-xl rounded-2xl p-8 space-y-8">
+        <h1 class="text-4xl font-extrabold text-center text-gray-800 mb-2">Debate Club Governance Simulator 2.5</h1>
+        <p class="text-center text-gray-500 mb-8">Negative campaigning, voter apathy, and social influence.</p>
+
+        <div class="grid md:grid-cols-2 gap-8">
+            <!-- Simulation Inputs Section -->
+            <div class="space-y-6">
+                <h2 class="text-2xl font-bold text-gray-700">1. Define the Scenario</h2>
+                <div class="space-y-4">
+                    <div>
+                        <label for="total_members_input" class="block text-sm font-medium text-gray-700 mb-1">Total Club Members</label>
+                        <input type="number" id="total_members_input" value="50" min="1" class="w-full">
+                    </div>
+                    <div>
+                        <label for="members_present_input" class="block text-sm font-medium text-gray-700 mb-1">Members Present at Meeting</label>
+                        <input type="number" id="members_present_input" value="35" min="0" class="w-full">
+                    </div>
+                    <div>
+                        <label for="motion_select" class="block text-sm font-medium text-gray-700 mb-1">Select a Scenario to Simulate</label>
+                        <select id="motion_select" class="w-full">
+                            <option value="simple_majority_vote">Pass a Standard Motion (Simple Majority)</option>
+                            <option value="two_thirds_vote">Pass a Constitutional Amendment (2/3 Vote)</option>
+                            <option value="presidential_election">Elect Co-Presidents (3 Winners)</option>
+                            <option value="secretary_election">Elect a Secretary (1 Winner)</option>
+                            <option value="treasurer_election">Elect a Treasurer (1 Winner)</option>
+                            <option value="other_officer_election">Elect Other Officer (1 Winner)</option>
+                        </select>
+                    </div>
+                    <!-- Dynamic Inputs Section -->
+                    <div id="additional_inputs" class="space-y-4 hidden">
+                        <div id="vote-inputs" class="space-y-4 hidden">
+                            <div>
+                                <label for="vote_for_percentage" class="block text-sm font-medium text-gray-700 mb-1">General Leaning to Vote 'For' (%)</label>
+                                <input type="range" id="vote_for_percentage" min="0" max="100" value="50" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer">
+                                <span class="text-sm font-bold text-gray-600" id="vote_for_value">50%</span>
+                            </div>
+                        </div>
+                        <div id="election-inputs" class="space-y-4 hidden">
+                            <div class="space-y-4">
+                                <div>
+                                    <label for="debate_performance_factor" class="block text-sm font-medium text-gray-700 mb-1">Debate Performance Factor (+/- points)</label>
+                                    <input type="number" id="debate_performance_factor" value="10" min="0" class="w-full">
+                                    <p class="text-xs text-gray-500 mt-1">A random value within this range is added to each candidate's charisma.</p>
+                                </div>
+                                <div>
+                                    <label for="political_polarization" class="block text-sm font-medium text-gray-700 mb-1">Political Polarization Factor (%)</label>
+                                    <input type="range" id="political_polarization" min="0" max="100" value="50" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer">
+                                    <span class="text-sm font-bold text-gray-600" id="polarization_value">50%</span>
+                                    <p class="text-xs text-gray-500 mt-1">Controls how much a member's political leaning influences their vote.</p>
+                                </div>
+                                <div>
+                                    <label for="incumbency_bonus" class="block text-sm font-medium text-gray-700 mb-1">Incumbency Bonus (Charisma points)</label>
+                                    <input type="range" id="incumbency_bonus" min="0" max="100" value="20" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer">
+                                    <span class="text-sm font-bold text-gray-600" id="incumbency_bonus_value">20</span>
+                                    <p class="text-xs text-gray-500 mt-1">Extra charisma points for sitting officers.</p>
+                                </div>
+                                <div>
+                                    <label for="dissonance_penalty" class="block text-sm font-medium text-gray-700 mb-1">Dissonance Penalty (Negative Score)</label>
+                                    <input type="number" id="dissonance_penalty" value="-50" max="0" class="w-full">
+                                    <p class="text-xs text-gray-500 mt-1">A negative score applied when a member's leaning strongly opposes a candidate's.</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div id="social_dynamics_inputs" class="space-y-4">
+                            <h3 class="text-xl font-bold text-gray-700 mt-4">Social Dynamics</h3>
+                            <div>
+                                <label for="clique_size" class="block text-sm font-medium text-gray-700 mb-1">Social Clique Size</label>
+                                <input type="number" id="clique_size" value="5" min="2" class="w-full">
+                                <p class="text-xs text-gray-500 mt-1">The number of members in each social clique.</p>
+                            </div>
+                            <div>
+                                <label for="bandwagon_bonus" class="block text-sm font-medium text-gray-700 mb-1">Bandwagon Bonus (%)</label>
+                                <input type="range" id="bandwagon_bonus" min="0" max="100" value="20" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer">
+                                <span class="text-sm font-bold text-gray-600" id="bandwagon_bonus_value">20%</span>
+                                <p class="text-xs text-gray-500 mt-1">Boost in score for a candidate who is popular within a member's clique.</p>
+                            </div>
+                        </div>
+                        <div>
+                            <label for="committed_votes_input" class="block text-sm font-medium text-gray-700 mb-1">Pre-committed Votes (Optional)</label>
+                            <textarea id="committed_votes_input" rows="2" placeholder="e.g.,&#10;For: 3&#10;Against: 2&#10;Member 1: Candidate A, Candidate B"></textarea>
+                            <p class="text-xs text-gray-500 mt-1">Specify votes already decided. Format is 'For: X' or 'Against: Y' for motions or 'Member X: Candidate Z, Candidate Y' for elections.</p>
+                        </div>
+                    </div>
+                    <div>
+                        <label for="num_simulations" class="block text-sm font-medium text-gray-700 mb-1">Number of Simulations to Run (Bulk Test)</label>
+                        <input type="number" id="num_simulations" value="1" min="1" max="10000" class="w-full">
+                    </div>
+                </div>
+                <div class="relative flex space-x-4">
+                    <button id="run_simulation_btn" class="flex-1 bg-green-600 text-white font-bold py-3 rounded-xl hover:bg-green-700 transition-colors duration-200 shadow-md">Run Simulation</button>
+                    <button id="reset_btn" class="bg-gray-400 text-white font-bold py-3 px-6 rounded-xl hover:bg-gray-500 transition-colors duration-200 shadow-md">Reset</button>
+                    <button id="randomize_btn" class="bg-purple-600 text-white font-bold py-3 px-6 rounded-xl hover:bg-purple-700 transition-colors duration-200 shadow-md">Randomize All</button>
+                    <button id="preview_btn" class="bg-blue-600 text-white font-bold py-3 px-6 rounded-xl hover:bg-blue-700 transition-colors duration-200 shadow-md">Preview</button>
+                    <div class="absolute inset-0 z-0 flex items-center justify-center p-4 rounded-xl bg-white bg-opacity-70 backdrop-blur-sm hidden" id="loading-spinner">
+                        <svg class="animate-spin h-8 w-8 text-green-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                    </div>
+                </div>
+                <!-- Profile Management Section -->
+                <div class="space-y-4">
+                    <div class="border-t border-gray-200 pt-6">
+                        <h3 class="text-2xl font-bold text-gray-700 mb-4">2. Manage Profiles</h3>
+                        <p class="text-sm text-gray-500 mb-4">Your User ID: <span id="user_id_display" class="font-mono text-gray-600">Loading...</span></p>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <button id="manage_candidates_btn" class="w-full bg-blue-600 text-white font-bold py-3 rounded-xl hover:bg-blue-700 transition-colors duration-200 shadow-md">Manage Candidates</button>
+                            <button id="manage_members_btn" class="w-full bg-blue-600 text-white font-bold py-3 rounded-xl hover:bg-blue-700 transition-colors duration-200 shadow-md">Manage Members</button>
+                        </div>
+                        <div id="profile_summaries" class="mt-4 space-y-4">
+                            <div id="candidate_summary" class="bg-gray-50 p-4 rounded-lg border border-gray-200">
+                                <h4 class="font-bold">Candidates: <span id="candidate_count">0</span></h4>
+                                <ul id="candidate_list" class="list-disc pl-5 text-sm text-gray-600"></ul>
+                            </div>
+                            <div id="member_summary" class="bg-gray-50 p-4 rounded-lg border border-gray-200">
+                                <h4 class="font-bold">Members: <span id="member_count">0</span></h4>
+                                <ul id="member_list" class="list-disc pl-5 text-sm text-gray-600"></ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Simulation Output Section -->
+            <div class="space-y-4">
+                <h2 class="text-2xl font-bold text-gray-700">3. Simulation Results</h2>
+                <div id="simulation_output_box" class="scrollable-output bg-gray-50 p-6 rounded-xl border border-gray-300 min-h-[300px] text-gray-700 transition-all duration-200">
+                    <p class="text-gray-400 text-center text-sm">Results will appear here after you run the simulation.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Modal for Alerts/Confirmations -->
+    <div id="custom_modal" class="modal hidden">
+        <div class="modal-content text-center">
+            <h4 id="modal_title" class="text-xl font-bold mb-4"></h4>
+            <p id="modal_message" class="mb-6"></p>
+            <div id="modal_buttons" class="flex justify-center space-x-4"></div>
+        </div>
+    </div>
+
+    <!-- Manage Profiles Modal -->
+    <div id="manage_profiles_modal" class="modal hidden">
+        <div class="modal-content space-y-4">
+            <div class="flex justify-between items-center mb-4">
+                <h3 id="profile_list_title" class="text-2xl font-bold">Manage Profiles</h3>
+                <div class="flex space-x-2">
+                    <button id="save_profiles_btn" class="bg-blue-600 text-white font-bold py-2 px-4 rounded-xl hover:bg-blue-700 transition-colors">Save to Cloud</button>
+                    <button id="load_profiles_btn" class="bg-gray-200 text-gray-700 font-bold py-2 px-4 rounded-xl hover:bg-gray-300 transition-colors">Load from Cloud</button>
+                </div>
+            </div>
+            <div class="flex space-x-2 mb-4">
+                <input type="text" id="profile_search" placeholder="Search profiles..." class="flex-1">
+                <button id="add_new_profile_btn" class="bg-indigo-600 text-white font-bold py-2 px-4 rounded-xl hover:bg-indigo-700 transition-colors">Add New</button>
+            </div>
+
+            <!-- List of Profiles -->
+            <div id="profile_list_container" class="scrollable-output border border-gray-300 p-4 rounded-lg">
+                <p class="text-gray-400 text-center">No profiles found. Add some to get started!</p>
+            </div>
+
+            <div class="flex justify-end mt-4">
+                <button id="close_manage_modal_btn" class="bg-gray-500 text-white font-bold py-2 px-4 rounded-xl hover:bg-gray-600 transition-colors">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add/Edit Profile Modal -->
+    <div id="add_edit_profile_modal" class="modal hidden">
+        <div class="modal-content text-left space-y-4">
+            <h4 id="add_edit_modal_title" class="text-xl font-bold mb-2">Add New Profile</h4>
+            <div>
+                <label for="profile_type_select" class="block text-sm font-medium text-gray-700 mb-1">Profile Type</label>
+                <select id="profile_type_select">
+                    <option value="candidate">Candidate</option>
+                    <option value="member">Member</option>
+                    <option value="both">Both (Candidate & Member)</option>
+                </select>
+            </div>
+            <div>
+                <label for="profile_name_input" class="block text-sm font-medium text-gray-700 mb-1">Name</label>
+                <input type="text" id="profile_name_input" placeholder="e.g., Candidate D or Member 10">
+            </div>
+            <div id="dynamic_traits" class="space-y-4">
+                <!-- Traits will be dynamically loaded here -->
+            </div>
+            <div class="flex justify-end space-x-4 mt-4">
+                <button id="add_edit_profile_cancel_btn" class="bg-gray-500 text-white font-bold py-2 px-4 rounded-xl hover:bg-gray-600 transition-colors">Cancel</button>
+                <button id="add_edit_profile_submit_btn" class="bg-indigo-600 text-white font-bold py-2 px-4 rounded-xl hover:bg-indigo-700 transition-colors">Save Profile</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // --- Firebase Setup & Initialization ---
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+        let app, db, auth, userId;
+        let isAuthReady = false; // New flag to ensure Firestore ops wait for auth
+
+        // --- Application State ---
+        let state = {
+            totalMembers: 50,
+            membersPresent: 35,
+            motionSelect: 'presidential_election',
+            debatePerformanceFactor: 10,
+            politicalPolarization: 50,
+            incumbencyBonus: 20,
+            dissonancePenalty: -50,
+            cliqueSize: 5,
+            bandwagonBonus: 20,
+            voteForPercentage: 50,
+            committedVotes: '',
+            numSimulations: 1,
+            candidates: [],
+            members: [],
+            profileToEdit: null,
+            profileTypeToManage: null
+        };
+
+        const LEANINGS = ['conservative', 'moderate', 'progressive'];
+        const ENGAGEMENT_LEVELS = ['low', 'medium', 'high'];
+        const PROPENSITY_TO_VOTE = { 'low': 0.5, 'medium': 0.75, 'high': 0.95 };
+
+        // --- DOM Element References ---
+        const dom = {
+            totalMembersInput: document.getElementById('total_members_input'),
+            membersPresentInput: document.getElementById('members_present_input'),
+            motionSelect: document.getElementById('motion_select'),
+            debatePerformanceFactorInput: document.getElementById('debate_performance_factor'),
+            politicalPolarizationInput: document.getElementById('political_polarization'),
+            polarizationValueSpan: document.getElementById('polarization_value'),
+            incumbencyBonusInput: document.getElementById('incumbency_bonus'),
+            incumbencyBonusValueSpan: document.getElementById('incumbency_bonus_value'),
+            dissonancePenaltyInput: document.getElementById('dissonance_penalty'),
+            cliqueSizeInput: document.getElementById('clique_size'),
+            bandwagonBonusInput: document.getElementById('bandwagon_bonus'),
+            bandwagonBonusValueSpan: document.getElementById('bandwagon_bonus_value'),
+            voteForPercentageInput: document.getElementById('vote_for_percentage'),
+            voteForValueSpan: document.getElementById('vote_for_value'),
+            committedVotesInput: document.getElementById('committed_votes_input'),
+            numSimulationsInput: document.getElementById('num_simulations'),
+            runSimulationBtn: document.getElementById('run_simulation_btn'),
+            resetBtn: document.getElementById('reset_btn'),
+            randomizeBtn: document.getElementById('randomize_btn'),
+            previewBtn: document.getElementById('preview_btn'),
+            simulationOutputBox: document.getElementById('simulation_output_box'),
+            loadingSpinner: document.getElementById('loading-spinner'),
+            additionalInputs: document.getElementById('additional_inputs'),
+            voteInputs: document.getElementById('vote-inputs'),
+            electionInputs: document.getElementById('election-inputs'),
+            socialDynamicsInputs: document.getElementById('social_dynamics_inputs'),
+            userIdDisplay: document.getElementById('user_id_display'),
+            manageCandidatesBtn: document.getElementById('manage_candidates_btn'),
+            manageMembersBtn: document.getElementById('manage_members_btn'),
+            candidateCountSpan: document.getElementById('candidate_count'),
+            memberCountSpan: document.getElementById('member_count'),
+            candidateListUl: document.getElementById('candidate_list'),
+            memberListUl: document.getElementById('member_list'),
+            customModal: document.getElementById('custom_modal'),
+            modalTitle: document.getElementById('modal_title'),
+            modalMessage: document.getElementById('modal_message'),
+            modalButtons: document.getElementById('modal_buttons'),
+            manageProfilesModal: document.getElementById('manage_profiles_modal'),
+            profileListTitle: document.getElementById('profile_list_title'),
+            saveProfilesBtn: document.getElementById('save_profiles_btn'),
+            loadProfilesBtn: document.getElementById('load_profiles_btn'),
+            profileSearchInput: document.getElementById('profile_search'),
+            addNewProfileBtn: document.getElementById('add_new_profile_btn'),
+            profileListContainer: document.getElementById('profile_list_container'),
+            closeManageModalBtn: document.getElementById('close_manage_modal_btn'),
+            addEditProfileModal: document.getElementById('add_edit_profile_modal'),
+            addEditModalTitle: document.getElementById('add_edit_profile_modal_title'),
+            profileTypeSelect: document.getElementById('profile_type_select'),
+            profileNameInput: document.getElementById('profile_name_input'),
+            dynamicTraitsDiv: document.getElementById('dynamic_traits'),
+            addEditProfileCancelBtn: document.getElementById('add_edit_profile_cancel_btn'),
+            addEditProfileSubmitBtn: document.getElementById('add_edit_profile_submit_btn')
+        };
+
+        // --- Custom Modal Functions for User Feedback ---
+        const showModal = (title, message, buttons, modalId = 'custom_modal') => {
+            const modal = document.getElementById(modalId);
+            const modalTitle = modal.querySelector('h4');
+            const modalMessage = modal.querySelector('p');
+            const modalButtons = modal.querySelector('#modal_buttons');
+
+            if (modalTitle) modalTitle.textContent = title;
+            if (modalMessage) modalMessage.innerHTML = message;
+            if (modalButtons) {
+                modalButtons.innerHTML = '';
+                buttons.forEach(button => {
+                    const btn = document.createElement('button');
+                    btn.textContent = button.text;
+                    btn.className = `px-4 py-2 rounded-lg font-bold transition-colors duration-200 ${button.className}`;
+                    btn.onclick = button.handler;
+                    modalButtons.appendChild(btn);
+                });
+            }
+            modal.classList.remove('hidden');
+        };
+
+        const hideModal = (modalId = 'custom_modal') => {
+            document.getElementById(modalId).classList.add('hidden');
+        };
+
+        // --- State Persistence (Local Storage) ---
+        const saveStateToLocalStorage = () => {
+            localStorage.setItem('simulatorState', JSON.stringify(state));
+        };
+
+        const loadStateFromLocalStorage = () => {
+            const savedState = localStorage.getItem('simulatorState');
+            if (savedState) {
+                state = JSON.parse(savedState);
+            }
+        };
+
+        const updateUIFromState = () => {
+            dom.totalMembersInput.value = state.totalMembers;
+            dom.membersPresentInput.value = state.membersPresent;
+            dom.motionSelect.value = state.motionSelect;
+            dom.debatePerformanceFactorInput.value = state.debatePerformanceFactor;
+            dom.politicalPolarizationInput.value = state.politicalPolarization;
+            dom.incumbencyBonusInput.value = state.incumbencyBonus;
+            dom.dissonancePenaltyInput.value = state.dissonancePenalty;
+            dom.cliqueSizeInput.value = state.cliqueSize;
+            dom.bandwagonBonusInput.value = state.bandwagonBonus;
+            dom.voteForPercentageInput.value = state.voteForPercentage;
+            dom.committedVotesInput.value = state.committedVotes;
+            dom.numSimulationsInput.value = state.numSimulations;
+            dom.polarizationValueSpan.textContent = `${state.politicalPolarization}%`;
+            dom.incumbencyBonusValueSpan.textContent = state.incumbencyBonus;
+            dom.bandwagonBonusValueSpan.textContent = `${state.bandwagonBonus}%`;
+            dom.voteForValueSpan.textContent = `${state.voteForPercentage}%`;
+
+            dom.motionSelect.dispatchEvent(new Event('change'));
+            renderProfileSummaries();
+        };
+
+        const renderProfileSummaries = () => {
+            dom.candidateCountSpan.textContent = state.candidates.length;
+            dom.memberCountSpan.textContent = state.members.length;
+
+            dom.candidateListUl.innerHTML = state.candidates.map(c => `<li class="truncate" title="${c.name}">${c.name}${c.isOfficer ? ' ⭐' : ''}</li>`).join('');
+            dom.memberListUl.innerHTML = state.members.map(m => `<li class="truncate" title="${m.name}">${m.name}</li>`).join('');
+        };
+
+        // --- Firebase Setup & Initialization ---
+        const initFirebase = async () => {
+            try {
+                if (firebaseConfig) {
+                    app = initializeApp(firebaseConfig);
+                    db = getFirestore(app);
+                    auth = getAuth(app);
+
+                    onAuthStateChanged(auth, async (user) => {
+                        if (user) {
+                            userId = user.uid;
+                            dom.userIdDisplay.textContent = userId;
+                            isAuthReady = true;
+                        } else {
+                            if (initialAuthToken) {
+                                await signInWithCustomToken(auth, initialAuthToken);
+                            } else {
+                                await signInAnonymously(auth);
+                            }
+                        }
+                    });
+                } else {
+                    console.error("Firebase config is missing. Profile storage will not be available.");
+                    dom.userIdDisplay.textContent = 'Not available';
+                }
+            } catch (e) {
+                console.error("Error initializing Firebase:", e);
+                dom.userIdDisplay.textContent = 'Error';
+            }
+        };
+
+        // --- Profile Management Logic ---
+        const openManageProfilesModal = (type) => {
+            state.profileTypeToManage = type;
+            dom.profileListTitle.textContent = `Manage ${type.charAt(0).toUpperCase() + type.slice(1)} Profiles`;
+            dom.profileSearchInput.value = '';
+            renderProfileList();
+            dom.manageProfilesModal.classList.remove('hidden');
+        };
+
+        const renderProfileList = (searchQuery = '') => {
+            const list = state.profileTypeToManage === 'candidates' ? state.candidates : state.members;
+            const filteredList = list.filter(p => p.name.toLowerCase().includes(searchQuery.toLowerCase()));
+
+            if (filteredList.length === 0) {
+                dom.profileListContainer.innerHTML = `<p class="text-gray-400 text-center">No matching profiles found.</p>`;
+                return;
+            }
+
+            dom.profileListContainer.innerHTML = '';
+            filteredList.forEach((profile, index) => {
+                const profileCard = document.createElement('div');
+                profileCard.className = 'flex items-center justify-between p-3 border-b border-gray-200 last:border-0 hover:bg-gray-100 transition-colors';
+
+                const profileInfo = document.createElement('span');
+                profileInfo.className = 'font-semibold flex-1 truncate';
+
+                let infoText = profile.name;
+                if (state.profileTypeToManage === 'candidates') {
+                    infoText += ` (Charisma: ${profile.charisma}, Leaning: ${profile.leaning})`;
+                } else {
+                    infoText += ` (Engagement: ${profile.engagement}, Leaning: ${profile.leaning})`;
+                }
+                profileInfo.textContent = infoText;
+
+                const buttonGroup = document.createElement('div');
+                buttonGroup.className = 'flex items-center space-x-2 ml-4';
+
+                if (state.profileTypeToManage === 'candidates') {
+                    const officerLabel = document.createElement('label');
+                    officerLabel.className = 'text-sm text-gray-600 flex items-center cursor-pointer';
+                    officerLabel.innerHTML = `<input type="checkbox" class="mr-1" ${profile.isOfficer ? 'checked' : ''}>Officer`;
+                    const officerCheckbox = officerLabel.querySelector('input');
+                    officerCheckbox.addEventListener('change', (e) => {
+                        state.candidates[index].isOfficer = e.target.checked;
+                        saveStateToLocalStorage();
+                        renderProfileSummaries();
+                    });
+                    buttonGroup.appendChild(officerLabel);
+                }
+
+                const editBtn = document.createElement('button');
+                editBtn.innerHTML = `<svg class="w-5 h-5 text-blue-500 hover:text-blue-700" fill="currentColor" viewBox="0 0 20 20"><path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zm-3.103 8.586a.997.997 0 01-.293.707L4 17.586V19h1.414l6.293-6.293a.997.997 0 01.293-.707l-2.828-2.828z"></path></svg>`;
+                editBtn.onclick = (e) => {
+                    e.stopPropagation();
+                    openAddEditProfileModal(profile, index);
+                };
+
+                const deleteBtn = document.createElement('button');
+                deleteBtn.innerHTML = `<svg class="w-5 h-5 text-red-500 hover:text-red-700" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm6 0a1 1 0 11-2 0v6a1 1 0 112 0V8z" clip-rule="evenodd"></path></svg>`;
+                deleteBtn.onclick = (e) => {
+                    e.stopPropagation();
+                    showModal('Confirm Delete', `Are you sure you want to delete ${profile.name}?`, [
+                        { text: 'Cancel', className: 'bg-gray-500 text-white', handler: () => hideModal() },
+                        { text: 'Delete', className: 'bg-red-600 text-white', handler: () => {
+                            const list = state.profileTypeToManage === 'candidates' ? state.candidates : state.members;
+                            list.splice(index, 1);
+                            saveStateToLocalStorage();
+                            renderProfileList();
+                            renderProfileSummaries();
+                            hideModal();
+                        }}
+                    ]);
+                };
+
+                buttonGroup.appendChild(editBtn);
+                buttonGroup.appendChild(deleteBtn);
+                profileCard.appendChild(profileInfo);
+                profileCard.appendChild(buttonGroup);
+                dom.profileListContainer.appendChild(profileCard);
+            });
+        };
+
+        const openAddEditProfileModal = (profile = null, index = -1) => {
+            state.profileToEdit = profile ? { ...profile, index } : null;
+            dom.addEditModalTitle.textContent = profile ? 'Edit Profile' : 'Add New Profile';
+
+            dom.profileTypeSelect.value = profile?.type || (state.profileTypeToManage === 'candidates' ? 'candidate' : 'member');
+            dom.profileTypeSelect.disabled = !!profile;
+            dom.profileNameInput.value = profile?.name || '';
+            dom.profileNameInput.disabled = !!profile;
+
+            renderDynamicTraits(dom.profileTypeSelect.value, profile);
+
+            dom.addEditProfileModal.classList.remove('hidden');
+        };
+
+        const renderDynamicTraits = (type, profile) => {
+            dom.dynamicTraitsDiv.innerHTML = '';
+            if (type === 'candidate' || type === 'both') {
+                dom.dynamicTraitsDiv.innerHTML += `
+                    <div>
+                        <label for="candidate_charisma_input" class="block text-sm font-medium text-gray-700 mb-1">Charisma (0-100)</label>
+                        <input type="number" id="candidate_charisma_input" min="0" max="100" value="${profile?.charisma ?? 50}">
+                    </div>
+                    <div>
+                        <label for="candidate_leaning_select" class="block text-sm font-medium text-gray-700 mb-1">Political Leaning</label>
+                        <select id="candidate_leaning_select">
+                            ${LEANINGS.map(l => `<option value="${l}" ${profile?.leaning === l ? 'selected' : ''}>${l.charAt(0).toUpperCase() + l.slice(1)}</option>`).join('')}
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1 flex items-center">
+                            <input type="checkbox" id="is_officer_checkbox" class="mr-2" ${profile?.isOfficer ? 'checked' : ''}> Is a Sitting Officer
+                        </label>
+                    </div>
+                `;
+            }
+            if (type === 'member' || type === 'both') {
+                dom.dynamicTraitsDiv.innerHTML += `
+                    <div>
+                        <label for="member_engagement_select" class="block text-sm font-medium text-gray-700 mb-1">Engagement Level</label>
+                        <select id="member_engagement_select">
+                            ${ENGAGEMENT_LEVELS.map(e => `<option value="${e}" ${profile?.engagement === e ? 'selected' : ''}>${e.charAt(0).toUpperCase() + e.slice(1)}</option>`).join('')}
+                        </select>
+                    </div>
+                    <div>
+                        <label for="member_leaning_select" class="block text-sm font-medium text-gray-700 mb-1">Political Leaning</label>
+                        <select id="member_leaning_select">
+                            ${LEANINGS.map(l => `<option value="${l}" ${profile?.leaning === l ? 'selected' : ''}>${l.charAt(0).toUpperCase() + l.slice(1)}</option>`).join('')}
+                        </select>
+                    </div>
+                `;
+            }
+        };
+
+        // --- Event Listeners for Profile Modals ---
+        dom.manageCandidatesBtn.addEventListener('click', () => openManageProfilesModal('candidates'));
+        dom.manageMembersBtn.addEventListener('click', () => openManageProfilesModal('members'));
+        dom.closeManageModalBtn.addEventListener('click', () => hideModal('manage_profiles_modal'));
+        dom.addNewProfileBtn.addEventListener('click', () => openAddEditProfileModal());
+        dom.profileSearchInput.addEventListener('input', (e) => renderProfileList(e.target.value));
+        dom.profileTypeSelect.addEventListener('change', (e) => renderDynamicTraits(e.target.value, null));
+        dom.addEditProfileCancelBtn.addEventListener('click', () => hideModal('add_edit_profile_modal'));
+
+        dom.addEditProfileSubmitBtn.addEventListener('click', () => {
+            const type = dom.profileTypeSelect.value;
+            const name = dom.profileNameInput.value.trim();
+            if (!name) {
+                showModal('Error', 'Please enter a name.', [{ text: 'OK', className: 'bg-red-600 text-white', handler: () => hideModal() }]);
+                return;
+            }
+
+            const isEditing = state.profileToEdit !== null;
+            let existingProfileIndex = -1;
+
+            if (isEditing) {
+                existingProfileIndex = state.profileToEdit.index;
+            } else {
+                if (state.candidates.some(c => c.name === name) || state.members.some(m => m.name === name)) {
+                    showModal('Error', 'A profile with this name already exists.', [{ text: 'OK', className: 'bg-red-600 text-white', handler: () => hideModal() }]);
+                    return;
+                }
+            }
+
+            if (type === 'candidate' || type === 'both') {
+                const charisma = parseInt(document.getElementById('candidate_charisma_input').value);
+                const leaning = document.getElementById('candidate_leaning_select').value;
+                const isOfficer = document.getElementById('is_officer_checkbox').checked;
+                const newCandidate = { name, charisma, leaning, type: 'candidate', isOfficer };
+                if (existingProfileIndex !== -1 && state.profileTypeToManage === 'candidates') {
+                    state.candidates[existingProfileIndex] = newCandidate;
+                } else if (!isEditing) {
+                    state.candidates.push(newCandidate);
+                }
+            }
+            if (type === 'member' || type === 'both') {
+                const engagement = document.getElementById('member_engagement_select').value;
+                const leaning = document.getElementById('member_leaning_select').value;
+                const newMember = { name, engagement, leaning, type: 'member' };
+                if (existingProfileIndex !== -1 && state.profileTypeToManage === 'members') {
+                    state.members[existingProfileIndex] = newMember;
+                } else if (!isEditing) {
+                    state.members.push(newMember);
+                }
+            }
+
+            hideModal('add_edit_profile_modal');
+            renderProfileList();
+            renderProfileSummaries();
+            saveStateToLocalStorage();
+        });
+
+        // --- Cloud Persistence Functions ---
+        const saveProfilesToCloud = async (type) => {
+            if (!isAuthReady) {
+                showModal('Error', 'Authentication not ready. Please wait.', [{ text: 'OK', className: 'bg-gray-500 text-white', handler: hideModal }]);
+                return;
+            }
+            try {
+                const docRef = doc(db, `artifacts/${appId}/users/${userId}/profiles`, type);
+                const data = { profiles: type === 'candidates' ? state.candidates : state.members, timestamp: new Date().toISOString() };
+                await setDoc(docRef, data);
+                showModal('Success!', `${type.charAt(0).toUpperCase() + type.slice(1)} profiles saved successfully.`, [{ text: 'OK', className: 'bg-green-600 text-white', handler: hideModal }]);
+            } catch (e) {
+                console.error("Error saving profiles:", e);
+                showModal('Error', `Failed to save profiles. Error: ${e.message}`, [{ text: 'OK', className: 'bg-red-600 text-white', handler: hideModal }]);
+            }
+        };
+
+        const loadProfilesFromCloud = async (type) => {
+            if (!isAuthReady) {
+                showModal('Error', 'Authentication not ready. Please wait.', [{ text: 'OK', className: 'bg-gray-500 text-white', handler: hideModal }]);
+                return;
+            }
+            try {
+                const docRef = doc(db, `artifacts/${appId}/users/${userId}/profiles`, type);
+                const docSnap = await getDoc(docRef);
+                if (docSnap.exists()) {
+                    const data = docSnap.data();
+                    if (type === 'candidates') {
+                        state.candidates = data.profiles;
+                    } else {
+                        state.members = data.profiles;
+                    }
+                    saveStateToLocalStorage();
+                    renderProfileSummaries();
+                    renderProfileList();
+                    showModal('Success!', `${type.charAt(0).toUpperCase() + type.slice(1)} profiles loaded successfully.`, [{ text: 'OK', className: 'bg-green-600 text-white', handler: hideModal }]);
+                } else {
+                    showModal('Not Found', 'No saved profiles found for this user.', [{ text: 'OK', className: 'bg-yellow-600 text-white', handler: hideModal }]);
+                }
+            } catch (e) {
+                console.error("Error loading profiles:", e);
+                showModal('Error', `Failed to load profiles. Error: ${e.message}`, [{ text: 'OK', className: 'bg-red-600 text-white', handler: hideModal }]);
+            }
+        };
+
+        dom.saveProfilesBtn.addEventListener('click', () => {
+            const type = state.profileTypeToManage;
+            showModal('Confirm Save', `Are you sure you want to save the current ${type} profiles? This will overwrite any previously saved data.`, [
+                { text: 'Cancel', className: 'bg-gray-500 text-white', handler: () => hideModal() },
+                { text: 'Save', className: 'bg-blue-600 text-white', handler: () => {
+                    hideModal();
+                    saveProfilesToCloud(type);
+                } }
+            ]);
+        });
+
+        dom.loadProfilesBtn.addEventListener('click', () => {
+            const type = state.profileTypeToManage;
+            showModal('Confirm Load', `Are you sure you want to load ${type} profiles from the cloud? This will overwrite the current content.`, [
+                { text: 'Cancel', className: 'bg-gray-500 text-white', handler: () => hideModal() },
+                { text: 'Load', className: 'bg-gray-200 text-gray-700', handler: () => {
+                    hideModal();
+                    loadProfilesFromCloud(type);
+                } }
+            ]);
+        });
+
+        // --- Core Simulation Logic ---
+        const checkQuorum = (total, present) => {
+            const requiredQuorum = Math.ceil(total / 2);
+            return present >= requiredQuorum;
+        };
+        const parseCommittedVotes = () => {
+            const committed = {};
+            const electionBallots = {};
+            const lines = dom.committedVotesInput.value.trim().split('\n');
+            lines.forEach(line => {
+                const [key, value] = line.split(':').map(s => s.trim());
+                if (!key || !value) return;
+                if (key === 'For' || key === 'Against') {
+                    if (!isNaN(parseInt(value))) committed[key] = parseInt(value);
+                } else if (key.startsWith('Member')) {
+                    const memberId = key;
+                    const ballot = value.split(',').map(s => s.trim());
+                    electionBallots[memberId] = ballot;
+                }
+            });
+            return { motionVotes: committed, electionBallots: electionBallots };
+        };
+
+        const LEANING_SCORE = 1.0;
+        const ENGAGEMENT_SCORES = { 'low': 0.25, 'medium': 0.5, 'high': 1.0 };
+        const generateRandomTrait = (traitType) => {
+            if (traitType === 'leaning') {
+                return LEANINGS[Math.floor(Math.random() * LEANINGS.length)];
+            }
+            if (traitType === 'engagement') {
+                return ENGAGEMENT_LEVELS[Math.floor(Math.random() * ENGAGEMENT_LEVELS.length)];
+            }
+            if (traitType === 'charisma') {
+                return Math.floor(Math.random() * 101);
+            }
+        };
+
+        const createCliques = (members, cliqueSize) => {
+            const shuffledMembers = [...members].sort(() => 0.5 - Math.random());
+            const cliques = {};
+            let cliqueId = 1;
+            for (let i = 0; i < shuffledMembers.length; i += cliqueSize) {
+                const clique = shuffledMembers.slice(i, i + cliqueSize);
+                clique.forEach(member => {
+                    member.cliqueId = cliqueId;
+                });
+                cliques[cliqueId] = clique;
+                cliqueId++;
+            }
+            return cliques;
+        };
+
+        const calculateSimilarity = (member, candidate) => {
+            let score = 0;
+            const polarizationFactor = state.politicalPolarization / 100;
+            const dissonancePenalty = state.dissonancePenalty / 100;
+
+            if (member.leaning === candidate.leaning) {
+                score += LEANING_SCORE * polarizationFactor;
+            } else if (
+                (member.leaning === 'conservative' && candidate.leaning === 'moderate') ||
+                (member.leaning === 'progressive' && candidate.leaning === 'moderate') ||
+                (member.leaning === 'moderate' && candidate.leaning === 'conservative') ||
+                (member.leaning === 'moderate' && candidate.leaning === 'progressive')
+            ) {
+                score += (LEANING_SCORE / 2) * polarizationFactor;
+            }
+
+            if ((member.leaning === 'conservative' && candidate.leaning === 'progressive') || (member.leaning === 'progressive' && candidate.leaning === 'conservative')) {
+                score += dissonancePenalty;
+            }
+            
+            score += (candidate.charisma / 100) * ENGAGEMENT_SCORES[member.engagement];
+
+            if (candidate.isOfficer) {
+                score += state.incumbencyBonus / 100;
+            }
+
+            const debateFactor = (Math.random() - 0.5) * (state.debatePerformanceFactor / 50);
+            score += debateFactor;
+            
+            return score;
+        };
+
+        const runElection = (candidates, members, numWinners, committedBallots) => {
+            const results = {};
+            let totalVotesCast = 0;
+
+            candidates.forEach(c => {
+                results[c.name] = { votes: 0, ballots: [] };
+            });
+
+            for (const memberId in committedBallots) {
+                if (committedBallots.hasOwnProperty(memberId)) {
+                    const ballot = committedBallots[memberId];
+                    ballot.forEach(candidateName => {
+                        if (results[candidateName]) {
+                            results[candidateName].votes++;
+                            totalVotesCast++;
+                        }
+                    });
+                }
+            }
+
+            const cliques = createCliques(members, state.cliqueSize);
+
+            const uncommittedMembers = members.filter(m => !committedBallots[`Member ${m.name.match(/\d+/)}`]);
+
+            uncommittedMembers.forEach(member => {
+                const propensity = PROPENSITY_TO_VOTE[member.engagement];
+                if (Math.random() > propensity) {
+                    return;
+                }
+
+                const scores = candidates.map(candidate => ({
+                    name: candidate.name,
+                    score: calculateSimilarity(member, candidate)
+                }));
+
+                const memberClique = cliques[member.cliqueId];
+                if (memberClique && memberClique.length > 1) {
+                    const cliqueScores = {};
+                    memberClique.forEach(cliqueMember => {
+                        scores.forEach(s => {
+                            if (s.name in cliqueScores) {
+                                cliqueScores[s.name] += calculateSimilarity(cliqueMember, candidates.find(c => c.name === s.name));
+                            } else {
+                                cliqueScores[s.name] = calculateSimilarity(cliqueMember, candidates.find(c => c.name === s.name));
+                            }
+                        });
+                    });
+                    
+                    const mostPopularCandidateInClique = Object.keys(cliqueScores).reduce((a, b) => cliqueScores[a] > cliqueScores[b] ? a : b, null);
+                    
+                    const bandwagonBonus = state.bandwagonBonus / 100;
+                    const memberCandidateScore = scores.find(s => s.name === mostPopularCandidateInClique);
+                    if (memberCandidateScore) {
+                        memberCandidateScore.score += bandwagonBonus;
+                    }
+                }
+
+                scores.sort((a, b) => b.score - a.score);
+
+                const votedCandidate = scores[0].name;
+                results[votedCandidate].votes++;
+                totalVotesCast++;
+            });
+
+            const sortedCandidates = Object.keys(results).sort((a, b) => results[b].votes - results[a].votes);
+            const winners = sortedCandidates.slice(0, numWinners);
+            const winningVotes = winners.map(name => results[name].votes);
+            const winner_names = winners;
+            const sortedResults = Object.fromEntries(sortedCandidates.map(key => [key, results[key]]));
+            
+            return { winners, results: sortedResults, winningVotes, totalVotesCast };
+        };
+
+        const calculateMemberMotionVote = (member) => {
+            let vote = 'Abstain';
+            const randomFactor = Math.random();
+
+            if (randomFactor > PROPENSITY_TO_VOTE[member.engagement]) {
+                return 'Abstain';
+            }
+
+            const leaningProbability = {
+                'conservative': 0.3,
+                'moderate': 0.5,
+                'progressive': 0.7
+            };
+
+            const generalBias = state.voteForPercentage / 100;
+            let finalProbabilityFor = leaningProbability[member.leaning] * generalBias;
+            let finalProbabilityAgainst = (1 - leaningProbability[member.leaning]) * (1 - generalBias);
+
+            if (finalProbabilityFor > finalProbabilityAgainst) {
+                vote = 'For';
+            } else if (finalProbabilityAgainst > finalProbabilityFor) {
+                vote = 'Against';
+            } else {
+                vote = Math.random() < 0.5 ? 'For' : 'Against';
+            }
+
+            return vote;
+        };
+
+        const runMotion = (members, type, committedVotes) => {
+            const votes = { For: 0, Against: 0, Abstain: 0 };
+            const quorumMet = checkQuorum(state.totalMembers, state.membersPresent);
+            let totalVotesCast = 0;
+
+            if (!quorumMet) {
+                return { passed: false, reason: "Quorum not met.", votes, totalVotesCast };
+            }
+
+            // Add committed votes first
+            votes.For += committedVotes.For || 0;
+            votes.Against += committedVotes.Against || 0;
+            totalVotesCast += votes.For + votes.Against;
+
+            // Simulate votes for each individual member
+            const uncommittedMembers = state.membersPresent - (committedVotes.For || 0) - (committedVotes.Against || 0);
+
+            if (uncommittedMembers > 0) {
+                const votingMembers = members.filter(m => {
+                    const memberName = m.name;
+                    return !state.committedVotes.includes(memberName);
+                });
+
+                let simulatedVotes = { For: 0, Against: 0, Abstain: 0 };
+                votingMembers.forEach(member => {
+                    const vote = calculateMemberMotionVote(member);
+                    simulatedVotes[vote]++;
+                });
+
+                votes.For += simulatedVotes.For;
+                votes.Against += simulatedVotes.Against;
+                votes.Abstain += simulatedVotes.Abstain;
+                totalVotesCast += simulatedVotes.For + simulatedVotes.Against;
+            }
+
+            const requiredVotes = type === 'simple_majority_vote' ? Math.floor(state.membersPresent / 2) + 1 : Math.ceil(state.membersPresent * 2 / 3);
+            const passed = votes.For >= requiredVotes;
+
+            return { passed, requiredVotes, votes, totalVotesCast };
+        };
+
+        const renderResults = (results, isBulk = false) => {
+            if (isBulk) {
+                const summary = {};
+                results.forEach(result => {
+                    if (result.type === 'election') {
+                        result.winners.forEach(winner => {
+                            summary[winner] = (summary[winner] || 0) + 1;
+                        });
+                    } else if (result.type === 'motion') {
+                        const outcome = result.passed ? 'Passed' : 'Failed';
+                        summary[outcome] = (summary[outcome] || 0) + 1;
+                    }
+                });
+
+                let output = '<b>Bulk Simulation Summary:</b><br><br>';
+                for (const key in summary) {
+                    output += `${key}: ${summary[key]} wins<br>`;
+                }
+                dom.simulationOutputBox.innerHTML = output;
+
+            } else {
+                let output = '';
+                if (results.type === 'motion') {
+                    output = `<b>Motion Simulation Results</b><br><br>`;
+                    output += `Total Members: ${state.totalMembers}<br>`;
+                    output += `Members Present: ${state.membersPresent}<br>`;
+                    output += `Total Votes Cast: ${results.totalVotesCast}<br>`;
+                    output += `Voter Turnout: ${Math.round((results.totalVotesCast / state.membersPresent) * 100)}%<br>`;
+                    output += `Quorum Met: ${results.quorumMet ? 'Yes' : 'No'}<br><br>`;
+                    if (!results.quorumMet) {
+                        output += `<b class="text-red-600">Motion Failed:</b> Quorum not met.<br>`;
+                    } else {
+                        output += `Votes For: ${results.votes.For}<br>`;
+                        output += `Votes Against: ${results.votes.Against}<br>`;
+                        output += `Votes Abstained: ${results.votes.Abstain}<br>`;
+                        output += `Required Votes to Pass: ${results.requiredVotes}<br><br>`;
+                        output += results.passed
+                            ? `<b class="text-green-600">Motion Passed!</b>`
+                            : `<b class="text-red-600">Motion Failed.</b>`;
+                    }
+                } else if (results.type === 'election') {
+                    output = `<b>Election Results</b><br><br>`;
+                    output += `Total Members: ${state.totalMembers}<br>`;
+                    output += `Members Present: ${state.membersPresent}<br>`;
+                    output += `Total Votes Cast: ${results.totalVotesCast}<br>`;
+                    output += `Voter Turnout: ${Math.round((results.totalVotesCast / state.membersPresent) * 100)}%<br><br>`;
+                    output += `<b>Vote Tally:</b><br>`;
+                    for (const candidate in results.results) {
+                        output += `${candidate}: ${results.results[candidate].votes} votes<br>`;
+                    }
+                    output += `<br><b>Winners:</b><br>`;
+                    output += results.winners.map(winner => `- ${winner}`).join('<br>');
+                }
+                dom.simulationOutputBox.innerHTML = output;
+            }
+        };
+
+        const runSimulation = () => {
+            dom.loadingSpinner.classList.remove('hidden');
+            dom.simulationOutputBox.innerHTML = '';
+            dom.simulationOutputBox.classList.add('animate-pulse');
+
+            setTimeout(() => {
+                dom.simulationOutputBox.classList.remove('animate-pulse');
+                const { motionVotes, electionBallots } = parseCommittedVotes();
+                const numSimulations = parseInt(dom.numSimulationsInput.value);
+
+                if (numSimulations > 1) {
+                    const bulkResults = [];
+                    for (let i = 0; i < numSimulations; i++) {
+                        const currentMotion = dom.motionSelect.value;
+                        let result;
+                        if (currentMotion.includes('vote')) {
+                            result = runMotion(state.members, currentMotion, motionVotes);
+                            result.type = 'motion';
+                        } else {
+                            result = runElection(state.candidates, state.members, currentMotion === 'presidential_election' ? 3 : 1, electionBallots);
+                            result.type = 'election';
+                        }
+                        bulkResults.push(result);
+                    }
+                    renderResults(bulkResults, true);
+                } else {
+                    const currentMotion = dom.motionSelect.value;
+                    let result;
+                    if (currentMotion.includes('vote')) {
+                        const quorumMet = checkQuorum(state.totalMembers, state.membersPresent);
+                        result = runMotion(state.members, currentMotion, motionVotes);
+                        result.quorumMet = quorumMet;
+                        result.type = 'motion';
+                    } else {
+                        result = runElection(state.candidates, state.members, currentMotion === 'presidential_election' ? 3 : 1, electionBallots);
+                        result.type = 'election';
+                    }
+                    renderResults(result);
+                }
+                dom.loadingSpinner.classList.add('hidden');
+            }, 500);
+        };
+
+        // --- Event Listeners ---
+        dom.runSimulationBtn.addEventListener('click', runSimulation);
+        dom.motionSelect.addEventListener('change', () => {
+            if (dom.motionSelect.value.includes('election')) {
+                dom.electionInputs.classList.remove('hidden');
+                dom.socialDynamicsInputs.classList.remove('hidden');
+                dom.voteInputs.classList.add('hidden');
+            } else {
+                dom.electionInputs.classList.add('hidden');
+                dom.socialDynamicsInputs.classList.add('hidden');
+                dom.voteInputs.classList.remove('hidden');
+            }
+            state.motionSelect = dom.motionSelect.value;
+            saveStateToLocalStorage();
+        });
+        dom.politicalPolarizationInput.addEventListener('input', (e) => {
+            dom.polarizationValueSpan.textContent = `${e.target.value}%`;
+            state.politicalPolarization = e.target.value;
+            saveStateToLocalStorage();
+        });
+        dom.incumbencyBonusInput.addEventListener('input', (e) => {
+            dom.incumbencyBonusValueSpan.textContent = e.target.value;
+            state.incumbencyBonus = e.target.value;
+            saveStateToLocalStorage();
+        });
+        dom.bandwagonBonusInput.addEventListener('input', (e) => {
+            dom.bandwagonBonusValueSpan.textContent = `${e.target.value}%`;
+            state.bandwagonBonus = e.target.value;
+            saveStateToLocalStorage();
+        });
+        dom.voteForPercentageInput.addEventListener('input', (e) => {
+            dom.voteForValueSpan.textContent = `${e.target.value}%`;
+            state.voteForPercentage = e.target.value;
+            saveStateToLocalStorage();
+        });
+        dom.resetBtn.addEventListener('click', () => {
+            localStorage.removeItem('simulatorState');
+            state.candidates = [];
+            state.members = [];
+            updateUIFromState();
+            dom.simulationOutputBox.innerHTML = `<p class="text-gray-400 text-center text-sm">Results will appear here after you run the simulation.</p>`;
+        });
+
+        dom.randomizeBtn.addEventListener('click', () => {
+            state.totalMembers = Math.floor(Math.random() * 100) + 10;
+            state.membersPresent = Math.floor(Math.random() * (state.totalMembers - 10)) + 10;
+            const motions = ['simple_majority_vote', 'two_thirds_vote', 'presidential_election', 'secretary_election', 'treasurer_election', 'other_officer_election'];
+            state.motionSelect = motions[Math.floor(Math.random() * motions.length)];
+            state.debatePerformanceFactor = Math.floor(Math.random() * 21);
+            state.politicalPolarization = Math.floor(Math.random() * 101);
+            state.incumbencyBonus = Math.floor(Math.random() * 101);
+            state.dissonancePenalty = Math.floor(Math.random() * -51);
+            state.cliqueSize = Math.floor(Math.random() * 4) + 2;
+            state.bandwagonBonus = Math.floor(Math.random() * 51);
+            state.voteForPercentage = Math.floor(Math.random() * 101);
+            state.numSimulations = Math.floor(Math.random() * 100) + 1;
+
+            state.candidates = [];
+            const numCandidates = Math.floor(Math.random() * 5) + 2;
+            for (let i = 0; i < numCandidates; i++) {
+                state.candidates.push({
+                    name: `Candidate ${String.fromCharCode(65 + i)}`,
+                    charisma: generateRandomTrait('charisma'),
+                    leaning: generateRandomTrait('leaning'),
+                    isOfficer: Math.random() > 0.75
+                });
+            }
+
+            state.members = [];
+            for (let i = 1; i <= state.membersPresent; i++) {
+                state.members.push({
+                    name: `Member ${i}`,
+                    engagement: generateRandomTrait('engagement'),
+                    leaning: generateRandomTrait('leaning')
+                });
+            }
+
+            state.committedVotes = '';
+            saveStateToLocalStorage();
+            updateUIFromState();
+            dom.simulationOutputBox.innerHTML = `<p class="text-gray-400 text-center text-sm">Inputs have been randomized. Click "Run Simulation" to see the results.</p>`;
+        });
+
+        [dom.totalMembersInput, dom.membersPresentInput, dom.committedVotesInput, dom.numSimulationsInput, dom.dissonancePenaltyInput, dom.cliqueSizeInput].forEach(input => {
+            input.addEventListener('input', () => {
+                state[input.id.replace('_input', '')] = input.value;
+                saveStateToLocalStorage();
+            });
+        });
+
+        dom.previewBtn.addEventListener('click', () => {
+            const simulationOutputContent = dom.simulationOutputBox.innerHTML;
+            showModal('Simulation Preview', simulationOutputContent, [
+                { text: 'Close', className: 'bg-gray-500 text-white', handler: () => hideModal() }
+            ]);
+        });
+
+        initFirebase();
+    </script>
+</body>
+</html>
